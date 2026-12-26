@@ -1,0 +1,203 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3040386a-aa67-4b4d-9324-8bd943f8138b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.google.com/alerts/feeds/03820117753675195832/8520567123690106716",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        -16
+      ],
+      "id": "eb65d62e-efe6-4faa-be5d-b67329482921",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an internship career assistant for Pavan Akash, a 2nd-year B.Tech AI & Data Science student skilled in Python, SQL, Pandas, Streamlit, and Generative AI (built NexusSQL AI, a Text-to-SQL web app).\n\nAnalyze this job posting:\nTitle: {{ $json.title }}\nSummary: {{ $json.contentSnippet }}\nLink: {{ $json.link }}\n\nReturn ONLY valid JSON with no markdown code fences:\n{\n  \"score\": <integer 1-10 based on match for a 2nd-year SQL/Python/GenAI intern>,\n  \"role\": \"<clean job title>\",\n  \"company\": \"<company name or Unknown>\",\n  \"reason\": \"<1 short sentence explaining why it fits>\",\n  \"cold_dm\": \"<a 240-character LinkedIn connection note mentioning Pavan's NexusSQL AI project>\",\n  \"link\": \"{{ $json.link }}\"\n}\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        624,
+        -32
+      ],
+      "id": "d16a6eb6-f4d3-42dc-9bf2-4546e9d09faa",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        160
+      ],
+      "id": "1f8aff50-a77c-4531-b1ee-6eb76517bf6a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hLQVk7BNh5ZOd9C9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const raw = (item.json.text || '').replace(/```json|```/g, '').trim();\n  const parsed = JSON.parse(raw);\n  return { json: parsed };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -48
+      ],
+      "id": "46047dd0-cfd3-443e-a39a-45d04d78cbe6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=🚀 **New Internship Match ({{ $json.score }}/10)**\n**Role:** {{ $json.role }}\n**Company:** {{ $json.company }}\n\n💡 **Why it fits:** {{ $json.reason }}\n\n✉️ **Copy-Paste LinkedIn DM:**\n{{ $json.cold_dm }}\n\n🔗 **Apply Here:** {{ $json.link }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -48
+      ],
+      "id": "dbf6d72a-4c57-43a3-9a89-b34118f77977",
+      "name": "Discord",
+      "webhookId": "478791d4-5416-4654-9a82-62967a054e79",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "m9CplAsI3nZiP3b5",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -16
+      ],
+      "id": "dddc7483-f0c2-4414-91c1-0b4e76aba412",
+      "name": "Limit"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "38bc724b-ca42-4281-97da-20d6cb416cf4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "91a905159615e50639d78f2f5471a4d100b97bc98146201be405a1a2db58b278"
+  },
+  "nodeGroups": [],
+  "id": "OQjLW1d4fk6JM0Jv",
+  "tags": []
+}
